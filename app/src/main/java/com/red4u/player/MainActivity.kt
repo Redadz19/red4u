@@ -91,6 +91,14 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(-2, -2))
         root.addView(header, matchWrap())
 
+        // Keep the live player pinned above the independently scrolling channel browser.
+        root.addView(sectionLabel(if (Locale.getDefault().language == "ar") "المشاهدة الآن" else "NOW PLAYING"), matchWrap())
+        playerView = PlayerView(this).apply {
+            useController = true
+            setBackgroundColor(Color.BLACK)
+        }
+        root.addView(playerView, LinearLayout.LayoutParams(-1, dp(210)))
+
         val scroll = ScrollView(this)
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(18))
@@ -136,10 +144,6 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { checkForUpdates(true) }
         }
         body.addView(updateButton, LinearLayout.LayoutParams(-1, dp(44)))
-        body.addView(sectionLabel(if (Locale.getDefault().language == "ar") "المشاهدة الآن" else "NOW PLAYING"), matchWrap())
-        playerView = PlayerView(this).apply { useController = true; setBackgroundColor(Color.BLACK) }
-        body.addView(playerView, LinearLayout.LayoutParams(-1, dp(220)))
-
         val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         titleRow.addView(sectionLabel(if (Locale.getDefault().language == "ar") "استكشف القنوات" else "EXPLORE CHANNELS"),
             LinearLayout.LayoutParams(0, -2, 1f))
@@ -225,8 +229,8 @@ class MainActivity : ComponentActivity() {
     private fun updateSortLabel() {
         sortButton.text = when (sortMode) {
             1 -> if (Locale.getDefault().language == "ar") "الترتيب الأصلي" else "SOURCE ORDER"
-            2 -> if (Locale.getDefault().language == "ar") "حسب التصنيف" else "BY CATEGORY"
-            else -> if (Locale.getDefault().language == "ar") "ترتيب أبجدي أ–ي" else "SORT A–Z"
+            2 -> if (Locale.getDefault().language == "ar") "ترتيب أبجدي أ–ي" else "SORT A–Z"
+            else -> if (Locale.getDefault().language == "ar") "الترتيب حسب النوع" else "SORT BY TYPE"
         }
     }
 
@@ -352,8 +356,8 @@ class MainActivity : ComponentActivity() {
         }
         visible = when (sortMode) {
             1 -> visible
-            2 -> visible.sortedWith(compareBy<Channel> { category(it) }.thenBy { it.name.lowercase(Locale.ROOT) })
-            else -> visible.sortedBy { it.name.lowercase(Locale.ROOT) }
+            2 -> visible.sortedBy { it.name.lowercase(Locale.ROOT) }
+            else -> visible.sortedWith(compareBy<Channel> { category(it) }.thenBy { it.name.lowercase(Locale.ROOT) })
         }
         countText.text = visible.size.toString() + (if (Locale.getDefault().language == "ar") " قناة" else " CHANNELS")
         if (visible.isEmpty()) {
@@ -365,6 +369,21 @@ class MainActivity : ComponentActivity() {
             return
         }
         visible.forEachIndexed { index, channel ->
+            if (activeFilter == "all" && sortMode != 1 &&
+                (index == 0 || category(visible[index - 1]) != category(channel))) {
+                val sectionName = when (category(channel)) {
+                    "algeria" -> if (Locale.getDefault().language == "ar") "القنوات الجزائرية" else "ALGERIAN CHANNELS"
+                    "arabic" -> if (Locale.getDefault().language == "ar") "القنوات العربية" else "ARABIC CHANNELS"
+                    else -> if (Locale.getDefault().language == "ar") "القنوات الدولية" else "INTERNATIONAL CHANNELS"
+                }
+                channelList.addView(TextView(this).apply {
+                    text = sectionName
+                    textSize = 12f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(30, 210, 125))
+                    setPadding(dp(4), dp(14), dp(4), dp(7))
+                }, matchWrap())
+            }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
